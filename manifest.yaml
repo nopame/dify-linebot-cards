@@ -1,0 +1,49 @@
+version: 0.1.2
+type: plugin
+author: nopame
+name: linebot_cards
+label:
+  en_US: Line Bot (Product Cards)
+  ja_JP: Line Bot (Product Cards)
+  zh_Hans: Line Bot (Product Cards)
+  pt_BR: Line Bot (Product Cards)
+description:
+  en_US: Line Bot (Product Cards)
+  ja_JP: Line Bot (Product Cards)
+  zh_Hans: Line Bot (Product Cards)
+  pt_BR: Line Bot (Product Cards)
+icon: LINE_Brand_icon.png
+repo: https://github.com/nopame/dify-linebot-cards
+resource:
+  memory: 268435456
+  permission:
+    model:
+      enabled: false
+      llm: false
+      text_embedding: false
+      rerank: false
+      tts: false
+      speech2text: false
+      moderation: false
+    endpoint:
+      enabled: true
+    app:
+      enabled: true
+    storage:
+      enabled: true
+      size: 10485760
+plugins:
+  endpoints:
+    - group/linebot.yaml
+meta:
+  version: 0.0.1
+  arch:
+    - amd64
+    - arm64
+  runner:
+    language: python
+    version: "3.12"
+    entrypoint: main
+created_at: 2025-03-08T15:05:02.321893+08:00
+privacy: PRIVACY.md
+verified: false
