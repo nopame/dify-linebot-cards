@@ -136,6 +136,9 @@ settings:
       - value: list
         label:
           en_US: list (one bubble, rows + More button)
+      - value: overlay
+        label:
+          en_US: overlay (swipe photo cards, name on dark bar)
     label:
       en_US: Product Card Template
   - name: card_list_label
