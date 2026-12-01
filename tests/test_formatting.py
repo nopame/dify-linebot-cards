@@ -77,7 +77,7 @@ def test_cards_block_becomes_carousel():
     b = flex["contents"]["contents"][0]
     assert b["hero"]["url"].endswith(".jpg")
     assert "footer" not in b and b["body"]["action"]["uri"].endswith("8672")
-    assert b["body"]["contents"][0]["maxLines"] == 2
+    assert b["body"]["contents"][0]["wrap"] is False
     _, c2 = _extract_cards(ans.split("\n", 1)[1], "ดูสินค้า", "micro", True, True)
     b2 = c2["contents"]["contents"][0]
     assert b2["footer"]["contents"][0]["action"]["label"] == "ดูสินค้า" and len(b2["body"]["contents"]) == 3
@@ -98,7 +98,37 @@ def test_no_block_unchanged():
     assert _build("hello", False)[0]["text"] == "hello"
 
 
-def test_default_card_size_is_micro():
+def test_default_card_size_is_nano():
     _, cards = _extract_cards('```cards\n[{"name":"A","url":"https://x/y","image":"https://x/a.jpg"}]\n```')
     b = cards["contents"]["contents"][0]
-    assert b["size"] == "micro" and b["hero"]["aspectRatio"] == "1:1"
+    assert b["size"] == "nano" and b["hero"]["aspectRatio"] == "1:1"
+
+
+def test_more_card_appended():
+    block = '```cards\n{"items":[{"name":"A","url":"https://x/1","image":"https://x/a.jpg"}],"more":"ผ้าทำชุดนักเรียน"}\n```'
+    _, cards = _extract_cards(block, "View", "nano", False, False, "ดูเพิ่ม", "ดูเพิ่ม: {query}")
+    bs = cards["contents"]["contents"]
+    assert len(bs) == 2
+    act = bs[1]["body"]["action"]
+    assert act["type"] == "message" and act["text"] == "ดูเพิ่ม: ผ้าทำชุดนักเรียน"
+
+
+def test_no_more_card_when_label_empty_or_no_query():
+    block = '```cards\n{"items":[{"name":"A"}],"more":"x"}\n```'
+    _, c1 = _extract_cards(block, more_label="")
+    assert len(c1["contents"]["contents"]) == 1
+    _, c2 = _extract_cards('```cards\n[{"name":"A"}]\n```', more_label="ดูเพิ่ม")
+    assert len(c2["contents"]["contents"]) == 1
+
+
+def test_list_template():
+    block = '```cards\n{"items":[{"name":"A","code":"C1","gsm":"220 gsm","url":"https://x/1","image":"https://x/a.jpg"},{"name":"B","code":"C2"}],"more":"ชุดนักเรียน"}\n```'
+    _, m = _extract_cards(block, "View", "nano", False, False, "ดูเพิ่ม", "ดูเพิ่ม: {query}", "list", "ผ้าแนะนำ · {count} รายการ")
+    b = m["contents"]
+    assert b["type"] == "bubble" and b["size"] == "mega"
+    assert b["header"]["contents"][0]["text"] == "ผ้าแนะนำ · 2 รายการ"
+    assert b["header"]["contents"][1]["text"] == "ชุดนักเรียน"
+    rows = [r for r in b["body"]["contents"] if r["type"] == "box"]
+    assert len(rows) == 2 and rows[0]["action"]["uri"] == "https://x/1"
+    assert rows[0]["contents"][1]["contents"][1]["text"] == "C1 · 220 gsm"
+    assert b["footer"]["contents"][0]["action"]["text"] == "ดูเพิ่ม: ชุดนักเรียน"
