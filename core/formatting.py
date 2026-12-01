@@ -63,18 +63,17 @@ def _https(u) -> str:
 _CARD_SIZES = ("nano", "micro", "deca", "hecto", "kilo", "mega", "giga")
 
 
-def _card_bubble(item: dict, button_label: str, size: str = "micro",
+def _card_bubble(item: dict, button_label: str, size: str = "nano",
                  show_spec: bool = False, show_button: bool = False) -> dict:
-    size = size if size in _CARD_SIZES else "micro"
+    size = size if size in _CARD_SIZES else "nano"
     small = size in ("nano", "micro", "deca")
     name = str(item.get("name") or "").strip()[:100] or "-"
     code = str(item.get("code") or "").strip()[:60]
     spec = str(item.get("spec") or "").strip()[:200]
     url = _https(item.get("url"))
     image = _https(item.get("image"))
-    # name: max 2 lines, LINE adds "..." when longer
-    body = [{"type": "text", "text": name, "weight": "bold", "size": "xs" if small else "md",
-             "wrap": True, "maxLines": 2}]
+    # name: one line, LINE cuts with "..." when longer
+    body = [{"type": "text", "text": name, "weight": "bold", "size": "xs" if small else "md", "wrap": False}]
     if code:
         body.append({"type": "text", "text": code, "size": "xxs", "color": "#888888", "wrap": False})
     if show_spec and spec:
@@ -97,32 +96,109 @@ def _card_bubble(item: dict, button_label: str, size: str = "micro",
     return bubble
 
 
-def extract_cards(answer: str, button_label: str = "View", size: str = "micro",
-                  show_spec: bool = False, show_button: bool = False):
-    """Return (answer_without_cards_block, flex_carousel_message_or_None)."""
+def _more_bubble(label: str, text: str, size: str) -> dict:
+    size = size if size in _CARD_SIZES else "nano"
+    return {"type": "bubble", "size": size,
+            "body": {"type": "box", "layout": "vertical", "justifyContent": "center", "alignItems": "center",
+                     "spacing": "sm", "paddingAll": "10px",
+                     "action": {"type": "message", "label": label[:40], "text": text[:300]},
+                     "contents": [
+                         {"type": "text", "text": "\u203a", "size": "3xl", "color": "#06C755", "align": "center"},
+                         {"type": "text", "text": label[:40], "size": "sm", "weight": "bold", "color": "#06C755",
+                          "align": "center", "wrap": True}]}}
+
+
+def _list_bubble(items: list, title: str, label: str, more_label: str, more_text: str) -> dict:
+    """One mega bubble: header + one row per product (thumb, name, code · gsm) + optional More button."""
+    rows = []
+    for idx, it in enumerate(items):
+        name = str(it.get("name") or "").strip()[:100] or "-"
+        code = str(it.get("code") or "").strip()[:60]
+        gsm = str(it.get("gsm") or "").strip()[:30]
+        sub = " · ".join(x for x in (code, gsm) if x) or " "
+        url = _https(it.get("url"))
+        image = _https(it.get("image"))
+        thumb = {"type": "box", "layout": "vertical", "width": "48px", "height": "48px", "cornerRadius": "10px",
+                 "backgroundColor": "#EEF1F5", "flex": 0,
+                 "contents": ([{"type": "image", "url": image, "size": "full", "aspectMode": "cover",
+                                "aspectRatio": "1:1"}] if image else [{"type": "filler"}])}
+        row = {"type": "box", "layout": "horizontal", "spacing": "md", "alignItems": "center",
+               "paddingTop": "8px", "paddingBottom": "8px", "paddingStart": "14px", "paddingEnd": "14px",
+               "contents": [thumb,
+                            {"type": "box", "layout": "vertical", "flex": 1, "spacing": "xs", "contents": [
+                                {"type": "text", "text": name, "size": "sm", "weight": "bold", "wrap": False,
+                                 "color": "#1E2329"},
+                                {"type": "text", "text": sub, "size": "xs", "color": "#6B7280", "wrap": False}]},
+                            {"type": "text", "text": "\u203a", "size": "lg", "color": "#9AA1AB", "flex": 0}]}
+        if url:
+            row["action"] = {"type": "uri", "uri": url}
+        if idx:
+            rows.append({"type": "separator", "color": "#EEF0F3"})
+        rows.append(row)
+    header = [{"type": "text", "text": (label or "").replace("{count}", str(len(items)))[:60] or " ",
+               "size": "xxs", "weight": "bold", "color": "#06A84A"}]
+    if title:
+        header.append({"type": "text", "text": title[:60], "size": "md", "weight": "bold", "color": "#1E2329",
+                       "wrap": False})
+    bubble = {"type": "bubble", "size": "mega",
+              "header": {"type": "box", "layout": "vertical", "spacing": "xs", "paddingAll": "14px",
+                         "paddingBottom": "8px", "contents": header},
+              "body": {"type": "box", "layout": "vertical", "paddingAll": "0px", "contents": rows}}
+    if more_label and more_text:
+        bubble["footer"] = {"type": "box", "layout": "vertical", "paddingAll": "12px", "contents": [
+            {"type": "button", "style": "primary", "height": "sm", "color": "#06C755",
+             "action": {"type": "message", "label": more_label[:40], "text": more_text[:300]}}]}
+    return bubble
+
+
+def extract_cards(answer: str, button_label: str = "View", size: str = "nano",
+                  show_spec: bool = False, show_button: bool = False,
+                  more_label: str = "More", more_message: str = "More: {query}",
+                  template: str = "carousel", list_label: str = "Recommended · {count}"):
+    """Return (answer_without_cards_block, flex_carousel_message_or_None).
+
+    Block content: a JSON list of items, or {"items": [...], "more": "<query for more results>"}.
+    When "more" is given and more_label is not empty, a last bubble is added that sends
+    more_message (with {query} replaced) as the user's message.
+    """
     m = _CARDS_RE.search(answer or "")
     if not m:
         return answer, None
     rest = (answer[:m.start()] + answer[m.end():]).strip()
     try:
-        items = json.loads(m.group(1).strip())
+        data = json.loads(m.group(1).strip())
     except Exception as e:
         logger.warning("cards block is not valid JSON, sending as text: %s", e)
         return rest, None
-    if isinstance(items, dict):
-        items = [items]
+    more = ""
+    if isinstance(data, dict) and isinstance(data.get("items"), list):
+        items = data["items"]
+        more = str(data.get("more") or "").strip()[:200]
+    elif isinstance(data, dict):
+        items = [data]
+    else:
+        items = data
     if not isinstance(items, list):
         return rest, None
-    bubbles = [_card_bubble(i, button_label, size, show_spec, show_button) for i in items[:_MAX_CARDS] if isinstance(i, dict)]
-    if not bubbles:
+    items = [i for i in items[:_MAX_CARDS] if isinstance(i, dict)]
+    if not items:
         return rest, None
-    names = ", ".join(str(i.get("name") or "") for i in items[:_MAX_CARDS] if isinstance(i, dict))
+    names = ", ".join(str(i.get("name") or "") for i in items)
     alt = ("Products: " + names)[:400]
+    if template == "list":
+        more_text = (more_message or "{query}").replace("{query}", more) if more else ""
+        return rest, {"type": "flex", "altText": alt,
+                      "contents": _list_bubble(items, more, list_label, more_label, more_text)}
+    bubbles = [_card_bubble(i, button_label, size, show_spec, show_button) for i in items]
+    if more and more_label:
+        bubbles.append(_more_bubble(more_label, (more_message or "{query}").replace("{query}", more), size))
     return rest, {"type": "flex", "altText": alt, "contents": {"type": "carousel", "contents": bubbles}}
 
 
-def build_messages(answer: str, use_flex: bool, card_button_label: str = "View", card_size: str = "micro",
-                   card_show_spec: bool = False, card_show_button: bool = False) -> List[dict]:
+def build_messages(answer: str, use_flex: bool, card_button_label: str = "View", card_size: str = "nano",
+                   card_show_spec: bool = False, card_show_button: bool = False,
+                   card_more_label: str = "More", card_more_message: str = "More: {query}",
+                   card_template: str = "carousel", card_list_label: str = "Recommended · {count}") -> List[dict]:
     """
     把 Dify 回答轉成可直接送給 LINE 的訊息陣列（最多 5 則）。
 
@@ -131,7 +207,8 @@ def build_messages(answer: str, use_flex: bool, card_button_label: str = "View",
         use_flex: 是否啟用 Markdown 轉 FlexMessage
     """
     answer = answer or ""
-    answer, cards = extract_cards(answer, card_button_label, card_size, card_show_spec, card_show_button)
+    answer, cards = extract_cards(answer, card_button_label, card_size, card_show_spec, card_show_button,
+                                  card_more_label, card_more_message, card_template, card_list_label)
     image_urls = _IMAGE_RE.findall(answer)
     text = _IMAGE_RE.sub("", answer).strip()
 
