@@ -132,3 +132,19 @@ def test_list_template():
     assert len(rows) == 2 and rows[0]["action"]["uri"] == "https://x/1"
     assert rows[0]["contents"][1]["contents"][1]["text"] == "C1 · 220 gsm"
     assert b["footer"]["contents"][0]["action"]["text"] == "ดูเพิ่ม: ชุดนักเรียน"
+
+
+def test_overlay_template_photo_cards_with_dark_bar_and_more_card():
+    from core.formatting import extract_cards
+    ans = 'hi\n```cards\n{"items":[{"name":"ผ้าเกล็ดปลา","code":"FT232","gsm":"280 gsm","url":"https://x.co/p","image":"https://x.co/a.jpg"},{"name":"no image","code":"X1"}],"more":"ผ้าถัก"}\n```'
+    rest, flex = extract_cards(ans, template="overlay", more_label="ดูเพิ่ม", more_message="ดูเพิ่ม: {query}")
+    assert rest == "hi"
+    bubbles = flex["contents"]["contents"]
+    assert flex["contents"]["type"] == "carousel" and len(bubbles) == 3
+    photo, bar = bubbles[0]["body"]["contents"]
+    assert photo["type"] == "image" and photo["aspectRatio"] == "3:4"
+    assert bar["position"] == "absolute" and bar["contents"][1]["text"] == "FT232 · 280 gsm"
+    assert bubbles[0]["body"]["action"]["uri"] == "https://x.co/p"
+    assert bubbles[1]["body"]["contents"][0]["type"] == "box"  # no image -> dark placeholder
+    more = bubbles[2]["body"]
+    assert more["action"] == {"type": "message", "label": "ดูเพิ่ม", "text": "ดูเพิ่ม: ผ้าถัก"}
