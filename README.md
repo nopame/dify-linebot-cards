@@ -21,9 +21,9 @@ Endpoint settings:
 
 | Setting | Default | Notes |
 |---|---|---|
-| Product Card Template | `carousel` | `list` = one bubble: header + rows (48px image · 1-line name · `code · gsm`) + More button · `carousel` = swipe cards + More card |
+| Product Card Template | `carousel` | `list` = one bubble: header + rows (48px image · 1-line name · `code · gsm`) + More button · `carousel` = swipe cards + More card · `overlay` = swipe 3:4 photo cards with name and `code · gsm` on a dark bar + dark More card |
 | List Template Header | `Recommended · {count}` | e.g. `ผ้าแนะนำ · {count} รายการ` |
-| Product Card Size | `nano` | carousel bubble size: nano / micro / kilo / mega |
+| Product Card Size | `nano` | carousel / overlay bubble size: nano / micro / kilo / mega |
 | Product Card "More" Label | `More` | empty = no More button/card |
 | Product Card "More" Message | `More: {query}` | `{query}` = `more` topic |
 | Show Spec / Show Button | false | carousel: show spec line / button (otherwise the whole card is tappable) |
@@ -33,7 +33,7 @@ Plugin ID `nopame/linebot_cards` so it can be installed next to the original `ke
 
 Install on Dify: Plugins → Install → GitHub → `https://github.com/nopame/dify-linebot-cards` → latest release → `linebot_cards.difypkg` (unsigned, shows LOCAL PLUGIN · "starting" ~3 min). Upgrading keeps the endpoint and its webhook URL.
 
-Changes: 0.1.4 list template · 0.1.3 More card, nano default, 1-line names · 0.1.2 spec/button settings, tappable card
+Changes: 0.1.5 overlay template · 0.1.4 list template · 0.1.3 More card, nano default, 1-line names · 0.1.2 spec/button settings, tappable card
 
 ---
 
