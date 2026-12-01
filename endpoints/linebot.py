@@ -237,8 +237,12 @@ class LineEndpoint(Endpoint):
         logger.info("Dify answered %d chars, conversation_id=%s", len(answer), new_cid)
         if new_cid:
             store.set_conversation_id(source, new_cid)
-        sent = line.send(target, reply_token, build_messages(answer, bool(settings.get("mdtoflex")), settings.get("card_button_label") or "View", settings.get("card_size") or "micro",
-                                                       bool(settings.get("card_show_spec")), bool(settings.get("card_show_button"))))
+        sent = line.send(target, reply_token, build_messages(answer, bool(settings.get("mdtoflex")), settings.get("card_button_label") or "View", settings.get("card_size") or "nano",
+                                                       bool(settings.get("card_show_spec")), bool(settings.get("card_show_button")),
+                                                       settings.get("card_more_label") if settings.get("card_more_label") is not None else "More",
+                                                       settings.get("card_more_message") or "More: {query}",
+                                                       settings.get("card_template") or "carousel",
+                                                       settings.get("card_list_label") or "Recommended · {count}"))
         logger.info("LINE send %s", "ok" if sent else "FAILED")
 
     def _notify_error(self, event: dict, line: LineClient, settings: Mapping,
