@@ -125,14 +125,35 @@ settings:
       zh_Hant: 商品卡片上的按鈕文字
       pt_BR: Texto do botão nos cartões
       ja_JP: 商品カードのボタン文字
+  - name: card_template
+    type: select
+    required: false
+    default: carousel
+    options:
+      - value: carousel
+        label:
+          en_US: carousel (swipe cards)
+      - value: list
+        label:
+          en_US: list (one bubble, rows + More button)
+    label:
+      en_US: Product Card Template
+  - name: card_list_label
+    type: text-input
+    required: false
+    default: "Recommended · {count}"
+    label:
+      en_US: List Template Header ({count} = number of items)
+    placeholder:
+      en_US: "e.g. ผ้าแนะนำ · {count} รายการ"
   - name: card_size
     type: select
     required: false
-    default: micro
+    default: nano
     options:
       - value: nano
         label:
-          en_US: nano (smallest)
+          en_US: nano (smallest, about 3 cards per screen)
       - value: micro
         label:
           en_US: micro (about 2.5 cards per screen)
@@ -160,6 +181,22 @@ settings:
     default: false
     label:
       en_US: Show Button on Product Cards
+  - name: card_more_label
+    type: text-input
+    required: false
+    default: More
+    label:
+      en_US: Product Card "More" Label (empty = no More card)
+    placeholder:
+      en_US: Text on the last card, e.g. ดูเพิ่ม
+  - name: card_more_message
+    type: text-input
+    required: false
+    default: "More: {query}"
+    label:
+      en_US: Product Card "More" Message ({query} = topic from the answer)
+    placeholder:
+      en_US: "e.g. ดูเพิ่ม: {query}"
   - name: debug_mode
     type: boolean
     required: false
