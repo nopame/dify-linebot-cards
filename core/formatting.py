@@ -108,6 +108,56 @@ def _more_bubble(label: str, text: str, size: str) -> dict:
                           "align": "center", "wrap": True}]}}
 
 
+_OVERLAY_HEIGHT = {"nano": "160px", "micro": "213px", "deca": "293px", "hecto": "320px", "kilo": "347px",
+                   "mega": "400px", "giga": "667px"}
+
+
+def _overlay_bubble(item: dict, size: str = "nano") -> dict:
+    """Photo overlay card: full-bleed 3:4 photo, dark bar at the bottom with name + code · gsm."""
+    size = size if size in _CARD_SIZES else "nano"
+    small = size in ("nano", "micro", "deca")
+    name = str(item.get("name") or "").strip()[:100] or "-"
+    code = str(item.get("code") or "").strip()[:60]
+    gsm = str(item.get("gsm") or "").strip()[:30]
+    sub = " · ".join(x for x in (code, gsm) if x) or " "
+    url = _https(item.get("url"))
+    image = _https(item.get("image"))
+    bar = {"type": "box", "layout": "vertical", "position": "absolute", "offsetBottom": "0px",
+           "offsetStart": "0px", "offsetEnd": "0px", "backgroundColor": "#111418B8", "spacing": "xs",
+           "paddingAll": "8px" if small else "12px",
+           "contents": [{"type": "text", "text": name, "size": "xs" if small else "md", "weight": "bold",
+                         "color": "#FFFFFF", "wrap": False},
+                        {"type": "text", "text": sub, "size": "xxs" if small else "xs", "color": "#D5DAE1",
+                         "wrap": False}]}
+    if image:
+        photo = {"type": "image", "url": image, "size": "full", "aspectRatio": "3:4", "aspectMode": "cover"}
+    else:
+        photo = {"type": "box", "layout": "vertical", "height": _OVERLAY_HEIGHT[size], "backgroundColor": "#4B5058",
+                 "contents": [{"type": "filler"}]}
+    body = {"type": "box", "layout": "vertical", "paddingAll": "0px", "contents": [photo, bar]}
+    if url:
+        body["action"] = {"type": "uri", "uri": url}
+    return {"type": "bubble", "size": size, "body": body,
+            "styles": {"body": {"backgroundColor": "#1E2329"}}}
+
+
+def _overlay_more_bubble(label: str, text: str, size: str) -> dict:
+    """Dark More card with a green round arrow, same height as the photo cards."""
+    size = size if size in _CARD_SIZES else "nano"
+    circle = {"type": "box", "layout": "vertical", "width": "40px", "height": "40px", "cornerRadius": "20px",
+              "backgroundColor": "#06C755", "justifyContent": "center", "alignItems": "center",
+              "contents": [{"type": "text", "text": "\u203a", "size": "xl", "weight": "bold", "color": "#FFFFFF",
+                            "align": "center"}]}
+    return {"type": "bubble", "size": size,
+            "styles": {"body": {"backgroundColor": "#1E2329"}},
+            "body": {"type": "box", "layout": "vertical", "height": _OVERLAY_HEIGHT[size], "paddingAll": "10px",
+                     "justifyContent": "center", "alignItems": "center", "spacing": "md",
+                     "action": {"type": "message", "label": label[:40], "text": text[:300]},
+                     "contents": [circle,
+                                  {"type": "text", "text": label[:40], "size": "sm", "weight": "bold",
+                                   "color": "#FFFFFF", "align": "center", "wrap": True}]}}
+
+
 def _list_bubble(items: list, title: str, label: str, more_label: str, more_text: str) -> dict:
     """One mega bubble: header + one row per product (thumb, name, code · gsm) + optional More button."""
     rows = []
@@ -189,6 +239,12 @@ def extract_cards(answer: str, button_label: str = "View", size: str = "nano",
         more_text = (more_message or "{query}").replace("{query}", more) if more else ""
         return rest, {"type": "flex", "altText": alt,
                       "contents": _list_bubble(items, more, list_label, more_label, more_text)}
+    if template == "overlay":
+        bubbles = [_overlay_bubble(i, size) for i in items]
+        if more and more_label:
+            bubbles.append(_overlay_more_bubble(more_label, (more_message or "{query}").replace("{query}", more),
+                                                size))
+        return rest, {"type": "flex", "altText": alt, "contents": {"type": "carousel", "contents": bubbles}}
     bubbles = [_card_bubble(i, button_label, size, show_spec, show_button) for i in items]
     if more and more_label:
         bubbles.append(_more_bubble(more_label, (more_message or "{query}").replace("{query}", more), size))
