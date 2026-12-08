@@ -35,6 +35,28 @@ Install on Dify: Plugins → Install → GitHub → `https://github.com/nopame/d
 
 Changes: 0.1.5 overlay template · 0.1.4 list template · 0.1.3 More card, nano default, 1-line names · 0.1.2 spec/button settings, tappable card
 
+## System overview
+
+A LINE OA AI chatbot built with this plugin connects three systems:
+
+```
+Customer (LINE app)
+      │  text / image
+      ▼
+1. LINE (LINE OA + Messaging API) ── webhook ──▶ 2. Dify (this plugin + chat app: knowledge base, workflow)
+      ▲                                                  │
+      │  text / Flex product cards                       ▼
+      └──────────────────────────────────────── 3. AI Model (LLM provider configured in Dify)
+```
+
+| # | System | Role | Setup |
+|---|---|---|---|
+| 1 | **LINE** (LINE OA + Messaging API) | Channel where customers chat; sends webhooks, displays replies and cards | LINE Developers Console: Messaging API channel → copy **Channel Secret** and **Channel Access Token** into the plugin endpoint; set the endpoint's URL as the **Webhook URL** |
+| 2 | **Dify** (knowledge base + workflow) | The bot's brain. The plugin (this repo) runs inside Dify and bridges LINE ↔ the chat app: conversation memory, image handling, Markdown/card formatting | Install the plugin, create an endpoint, select the chat app; put product data in a knowledge base |
+| 3 | **AI Model** | Generates the answers | Add the model provider and API key under Dify → Settings → Model Provider (the plugin itself does not call models) |
+
+Product card images and links are plain URLs (e.g. the product website), not a separate integration — they must be `https://` and JPG/PNG.
+
 ---
 
 # Line Bot Plugin Integration Guide
